@@ -142,15 +142,26 @@ jobs:
         $GITHUB_WORKSPACE/$DIY_SH feeds
 
         # luci-app-openclash 与 luci-app-oaf 都是老式 Lua 视图，依赖 luci-compat。
-        if [ ! -d feeds/luci/luci-compat ]; then
+        # 注意：luci-compat 在 luci feed 的 modules/ 子目录里，不在 feed 根目录。
+        if [ ! -d feeds/luci/modules/luci-compat ] && [ ! -d feeds/luci/luci-compat ]; then
           echo "::error::Missing luci-compat (required by luci-app-openclash / luci-app-oaf)"
+          echo "feeds/luci 实际内容："
+          ls -1 feeds/luci 2>/dev/null || true
           exit 1
         fi
 
         ./scripts/feeds update -i
 
     - name: Install feeds
-      run: cd openwrt && ./scripts/feeds install -a
+      run: |
+        cd openwrt
+        ./scripts/feeds install -a
+        # luci-compat 必须真正链进 package/feeds，否则 OpenClash 与 OAF 编译时必挂。
+        if [ ! -e package/feeds/luci/luci-compat ]; then
+          echo "::error::luci-compat was not installed into package/feeds/luci"
+          ls -1 package/feeds/luci 2>/dev/null | head -40 || true
+          exit 1
+        fi
 
     - name: Load custom configuration
       run: |
@@ -174,6 +185,7 @@ jobs:
           "CONFIG_PACKAGE_luci"
           "CONFIG_PACKAGE_luci-theme-argon"
           "CONFIG_PACKAGE_luci-app-openclash"
+          "CONFIG_PACKAGE_luci-compat"
           "CONFIG_PACKAGE_luci-app-oaf"
           "CONFIG_PACKAGE_appfilter"
           "CONFIG_PACKAGE_kmod-oaf"
