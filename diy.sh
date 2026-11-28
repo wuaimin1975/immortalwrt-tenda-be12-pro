@@ -12,7 +12,26 @@ STAGE="${1:-pre}"
 
 case "$STAGE" in
   pre)
-    # Reserved for future pre-feed tweaks.
+    # OAF (OpenAppFilter) 不是 feed，上游要求直接放进 package/。
+    # 固定提交保证可复现；想跟最新就改 OAF_REF（当前 = master 2026-10-28）。
+    OAF_REF="${OAF_REF:-0814b87f57181ef238b9a21604c999e98de73cf2}"
+    if [ ! -d package/OpenAppFilter ]; then
+      git clone --depth=1 https://github.com/destan19/OpenAppFilter.git package/OpenAppFilter
+    fi
+    if [ -d package/OpenAppFilter/.git ]; then
+      git -C package/OpenAppFilter fetch --depth=1 origin "$OAF_REF" || true
+      git -C package/OpenAppFilter checkout -q --detach "$OAF_REF" \
+        || echo "WARN: 未能切到 OAF_REF=$OAF_REF，沿用当前 master"
+      echo "OAF at: $(git -C package/OpenAppFilter rev-parse --short HEAD)"
+    else
+      echo "Missing OAF source: package/OpenAppFilter" >&2
+      exit 1
+    fi
+
+    # luci-app-oaf 依赖 luci-compat（老式 Lua 视图），确认 feed 里有这个包。
+    if [ -d feeds/luci ]; then
+      [ -d feeds/luci/luci-compat ] || echo "WARN: feeds/luci 中暂未看到 luci-compat（feeds install 后再检查）"
+    fi
     ;;
 
   feeds)
@@ -52,10 +71,10 @@ case "$STAGE" in
     cat .config.base .config.delta > .config
     rm -f .config.base
 
-    # Default LAN IP 192.168.1.1 -> 192.168.3.1.
+    # 默认 LAN IP 192.168.1.1 -> 192.168.31.1（本机现有网段）
     cfg_file="package/base-files/files/bin/config_generate"
     if [ -f "$cfg_file" ]; then
-      sed -i 's/192\.168\.1\.1/192.168.3.1/g' "$cfg_file"
+      sed -i 's/192\.168\.1\.1/192.168.31.1/g' "$cfg_file"
     else
       echo "Missing file: $cfg_file" >&2
       exit 1
