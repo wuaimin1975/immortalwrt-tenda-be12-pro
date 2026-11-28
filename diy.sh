@@ -12,7 +12,8 @@ STAGE="${1:-pre}"
 
 case "$STAGE" in
   pre)
-    # OAF (OpenAppFilter) 不是 feed，上游要求直接放进 package/。
+    # ---- OAF (OpenAppFilter) ----
+    # 不是 feed，上游要求直接放进 package/。
     # 固定提交保证可复现；想跟最新就改 OAF_REF（当前 = master 2026-10-28）。
     OAF_REF="${OAF_REF:-0814b87f57181ef238b9a21604c999e98de73cf2}"
     if [ ! -d package/OpenAppFilter ]; then
@@ -28,14 +29,32 @@ case "$STAGE" in
       exit 1
     fi
 
-    # luci-app-oaf 依赖 luci-compat（老式 Lua 视图），确认 feed 里有这个包。
+    # ---- OpenClash ----
+    # 同样不在官方 feed 里。仓库根目录下就是 luci-app-openclash/，直接放 package/ 即可。
+    # 锁定 release tag，避免 master 每天变动导致构建不可复现。
+    OC_TAG="${OC_TAG:-0.48.002}"
+    if [ ! -d package/OpenClash ]; then
+      git clone --depth=1 --branch "$OC_TAG" \
+        https://github.com/vernesong/OpenClash.git package/OpenClash \
+        || git clone --depth=1 \
+        https://github.com/vernesong/OpenClash.git package/OpenClash
+    fi
+    if [ -f package/OpenClash/luci-app-openclash/Makefile ]; then
+      echo "OpenClash: $(grep -m1 '^PKG_VERSION' package/OpenClash/luci-app-openclash/Makefile)"
+    else
+      echo "Missing OpenClash package: package/OpenClash/luci-app-openclash/Makefile" >&2
+      exit 1
+    fi
+
+    # luci-app-oaf 与 luci-app-openclash 都依赖 luci-compat（老式 Lua 视图）。
     if [ -d feeds/luci ]; then
       [ -d feeds/luci/luci-compat ] || echo "WARN: feeds/luci 中暂未看到 luci-compat（feeds install 后再检查）"
     fi
     ;;
 
   feeds)
-    # Pin external sources for reproducible builds. Override via env if needed.
+    # PassWall2 已不再使用（订阅是 Clash 格式，改用 OpenClash）。
+    # 下面两个 pin 保留但只在对应 feed 存在时才执行，实际为 no-op。
     PASSWALL2_REF="${PASSWALL2_REF:-cc074ed776579849ae68aec303eb85867b4dc4ee}"
     PASSWALL_PACKAGES_REF="${PASSWALL_PACKAGES_REF:-e13e4631699ef9f0e826d36d3be56a67a82924c9}"
 
