@@ -171,15 +171,13 @@ jobs:
         ./scripts/diffconfig.sh > custom-config.diff
         echo "Resolved config delta:"
         sed -n '1,220p' custom-config.diff
-
         required_symbols=(
           "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_tenda_be12-pro"
           "CONFIG_PACKAGE_luci"
           "CONFIG_PACKAGE_luci-theme-argon"
-          "CONFIG_PACKAGE_luci-app-passwall2"
-          "CONFIG_PACKAGE_luci-app-passwall2_Basic_Core_Xray"
-          "CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn"
-          "CONFIG_PACKAGE_xray-core"
+          "CONFIG_PACKAGE_luci-app-openclash"
+          "CONFIG_PACKAGE_ruby"
+          "CONFIG_PACKAGE_kmod-tun"
           "CONFIG_CCACHE"
           "CONFIG_PACKAGE_kmod-mt_wifi7"
           "CONFIG_PACKAGE_kmod-mt7992"
@@ -187,9 +185,8 @@ jobs:
           "CONFIG_DRIVER_11BE_SUPPORT"
           "CONFIG_PACKAGE_kmod-oaf"
           "CONFIG_PACKAGE_appfilter"
-          "CONFIG_PACKAGE_luci-app-oaf"   
+          "CONFIG_PACKAGE_luci-app-oaf"
         )
-
         for sym in "${required_symbols[@]}"; do
           if ! grep -q "^${sym}=y$" .config; then
             echo "::error::Missing required option after defconfig: ${sym}=y"
