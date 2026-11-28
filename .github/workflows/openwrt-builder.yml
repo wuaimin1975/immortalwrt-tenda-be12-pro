@@ -141,12 +141,9 @@ jobs:
         ./scripts/feeds update -a
         $GITHUB_WORKSPACE/$DIY_SH feeds
 
-        if [ ! -d feeds/passwall2/luci-app-passwall2 ]; then
-          echo "::error::Missing passwall2 source feed: feeds/passwall2/luci-app-passwall2"
-          exit 1
-        fi
-        if [ ! -d feeds/passwall_packages/xray-core ]; then
-          echo "::error::Missing passwall package feed: feeds/passwall_packages/xray-core"
+        # luci-app-openclash 与 luci-app-oaf 都是老式 Lua 视图，依赖 luci-compat。
+        if [ ! -d feeds/luci/luci-compat ]; then
+          echo "::error::Missing luci-compat (required by luci-app-openclash / luci-app-oaf)"
           exit 1
         fi
 
@@ -171,22 +168,22 @@ jobs:
         ./scripts/diffconfig.sh > custom-config.diff
         echo "Resolved config delta:"
         sed -n '1,220p' custom-config.diff
+
         required_symbols=(
           "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_tenda_be12-pro"
           "CONFIG_PACKAGE_luci"
           "CONFIG_PACKAGE_luci-theme-argon"
           "CONFIG_PACKAGE_luci-app-openclash"
-          "CONFIG_PACKAGE_ruby"
-          "CONFIG_PACKAGE_kmod-tun"
+          "CONFIG_PACKAGE_luci-app-oaf"
+          "CONFIG_PACKAGE_appfilter"
+          "CONFIG_PACKAGE_kmod-oaf"
           "CONFIG_CCACHE"
           "CONFIG_PACKAGE_kmod-mt_wifi7"
           "CONFIG_PACKAGE_kmod-mt7992"
           "CONFIG_PACKAGE_wifi-profile"
           "CONFIG_DRIVER_11BE_SUPPORT"
-          "CONFIG_PACKAGE_kmod-oaf"
-          "CONFIG_PACKAGE_appfilter"
-          "CONFIG_PACKAGE_luci-app-oaf"
         )
+
         for sym in "${required_symbols[@]}"; do
           if ! grep -q "^${sym}=y$" .config; then
             echo "::error::Missing required option after defconfig: ${sym}=y"
