@@ -203,6 +203,17 @@ jobs:
           fi
         done
 
+        # 反向校验：这些符号一旦为 y，就会拉起 rust/host（YJIT / shadowsocks-rust），
+        # 而 rust 1.96 的 ci-llvm 已 404，会在编译 1.5 小时后才失败。这里提前拦截。
+        for bad in "CONFIG_RUBY_ENABLE_YJIT" \
+                   "CONFIG_PACKAGE_shadowsocks-rust-sslocal" \
+                   "CONFIG_PACKAGE_shadowsocks-rust-ssserver"; do
+          if grep -q "^${bad}=y$" .config; then
+            echo "::error::${bad}=y pulls rust/host (ci-llvm download 404). Disable it in .config."
+            exit 1
+          fi
+        done
+
         # Exactly one target device, or we silently build the wrong firmware.
         n_dev="$(grep -c '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_.*=y$' .config)"
         if [ "$n_dev" -ne 1 ]; then
