@@ -32,7 +32,8 @@ case "$STAGE" in
     # ---- OpenClash ----
     # 同样不在官方 feed 里。仓库根目录下就是 luci-app-openclash/，直接放 package/ 即可。
     # 锁定 release tag，避免 master 每天变动导致构建不可复现。
-    OC_TAG="${OC_TAG:-0.48.002}"
+    # 注意：上游 tag 带 v 前缀（v0.48.002），写成 0.48.002 会 clone 失败并静默回落 master。
+    OC_TAG="${OC_TAG:-v0.48.002}"
     if [ ! -d package/OpenClash ]; then
       git clone --depth=1 --branch "$OC_TAG" \
         https://github.com/vernesong/OpenClash.git package/OpenClash \
@@ -53,19 +54,19 @@ case "$STAGE" in
     ;;
 
   feeds)
-    # PassWall2 已不再使用（订阅是 Clash 格式，改用 OpenClash）。
-    # 下面两个 pin 保留但只在对应 feed 存在时才执行，实际为 no-op。
-    PASSWALL2_REF="${PASSWALL2_REF:-cc074ed776579849ae68aec303eb85867b4dc4ee}"
-    PASSWALL_PACKAGES_REF="${PASSWALL_PACKAGES_REF:-e13e4631699ef9f0e826d36d3be56a67a82924c9}"
-
-    if [ -d feeds/passwall2/.git ]; then
-      git -C feeds/passwall2 fetch --depth=1 origin "$PASSWALL2_REF"
-      git -C feeds/passwall2 checkout --detach "$PASSWALL2_REF"
-    fi
-    if [ -d feeds/passwall_packages/.git ]; then
-      git -C feeds/passwall_packages fetch --depth=1 origin "$PASSWALL_PACKAGES_REF"
-      git -C feeds/passwall_packages checkout --detach "$PASSWALL_PACKAGES_REF"
-    fi
+    # PassWall2 已弃用（订阅是 Clash 格式，改用 OpenClash），故不再 pin。
+    #
+    # 注意一个容易踩的坑：只要 feeds.conf.default 里还留着
+    #   src-git passwall2        ...openwrt-passwall2.git;main
+    #   src-git passwall_packages ...openwrt-passwall-packages.git;main
+    # 这两行，feeds update -a 就会真的把仓库拉下来，此处的 pin 也就真的会执行
+    # ——它不是 no-op。我们选择直接不 pin，让 feed 跟随上游 main；
+    # 未在 .config 中选中的包不会参与编译，因此对产物没有影响。
+    #
+    # 另外：passwall2 在 aarch64 上默认 select shadowsocks-rust-sslocal，
+    # 而 rust 1.96 的 CI 预编译 LLVM 已过期（下载 404），会导致整个编译失败。
+    # 改用 OpenClash 后不存在该依赖。
+    echo "feeds stage: passwall2 no longer pinned (OpenClash build)"
     ;;
 
   post)
